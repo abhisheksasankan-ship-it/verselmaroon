@@ -9,15 +9,21 @@
   <link rel="icon" type="image/png" href="assets/favicon.png">
   
   <!-- Social Media & WhatsApp Preview Tags -->
-  <meta property="og:title" content="Abhishek & Reshma">
-  <meta property="og:description" content="Join our celebration">
-  <meta property="og:image" content="assets/images/hero.jpg">
+  <meta property="og:title" content="Dr. Abhishek & Dr. Reshma | Wedding Invitation">
+  <meta property="og:description" content="Join our celebration!">
+  <!-- Using absolute URL so social media scrapers can read the image -->
+  <meta property="og:image" content="https://abhishma.vercel.app/assets/images/hero.jpg">
+  <meta property="og:url" content="https://abhishma.vercel.app/">
   <meta property="og:type" content="website">
 
+  <!-- Tailwind & React -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
   <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  
+  <!-- AOS Animation Library CSS -->
+  <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
   
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;600;700&display=swap');
@@ -26,15 +32,38 @@
     .serif { font-family: 'Playfair Display', serif; }
     .monogram { font-family: 'Pinyon Script', cursive; }
     html { scroll-behavior: smooth; }
+    
+    /* Utility to stop blue highlighting when dragging on laptop */
+    .no-select {
+      -webkit-user-select: none;
+      -ms-user-select: none;
+      user-select: none;
+    }
   </style>
 </head>
 <body>
   <div id="root"></div>
 
+  <!-- AOS Animation Library JS -->
+  <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+
   <script type="text/babel">
     const { useState, useEffect, useRef } = React;
 
     function App() {
+      // ---------------------------------------------
+      // Initialize Scroll Animations (Optimized for Mobile)
+      // ---------------------------------------------
+      useEffect(() => {
+        if (window.AOS) {
+          window.AOS.init({
+            duration: 600, // Faster duration so it doesn't feel sluggish on mobile
+            once: true,
+            offset: 50,    // Triggers sooner as the user scrolls
+          });
+        }
+      }, []);
+
       // ---------------------------------------------
       // Scroll Detection Logic
       // ---------------------------------------------
@@ -65,10 +94,11 @@
       });
 
       // ---------------------------------------------
-      // Gallery Carousel Logic (Auto-play + Swipe)
+      // Gallery Carousel & Lightbox Logic (Touch + Mouse)
       // ---------------------------------------------
       const [currentImg, setCurrentImg] = useState(0);
       const [isPaused, setIsPaused] = useState(false);
+      const [lightboxImg, setLightboxImg] = useState(null);
       const touchStartX = useRef(0);
       const touchEndX = useRef(0);
 
@@ -86,26 +116,29 @@
 
       // Auto-play effect
       useEffect(() => {
-        if (isPaused) return;
+        if (isPaused || lightboxImg) return; 
         const interval = setInterval(() => {
           nextImg();
         }, 3000); 
         return () => clearInterval(interval);
-      }, [isPaused, currentImg]);
+      }, [isPaused, lightboxImg, currentImg]);
 
-      // Touch handlers for mobile swiping
-      const handleTouchStart = (e) => {
-        touchStartX.current = e.targetTouches[0].clientX;
+      // Universal handlers for both touch (mobile) and mouse (laptop)
+      const handleStart = (clientX) => {
+        touchStartX.current = clientX;
+        touchEndX.current = clientX; // Reset on new click/touch
         setIsPaused(true);
       };
-      const handleTouchMove = (e) => {
-        touchEndX.current = e.targetTouches[0].clientX;
+
+      const handleMove = (clientX) => {
+        touchEndX.current = clientX;
       };
-      const handleTouchEnd = () => {
-        if (touchStartX.current - touchEndX.current > 40) {
+
+      const handleEnd = () => {
+        const diffX = touchStartX.current - touchEndX.current;
+        if (diffX > 40) {
           nextImg(); 
-        }
-        if (touchStartX.current - touchEndX.current < -40) {
+        } else if (diffX < -40) {
           prevImg(); 
         }
         setTimeout(() => setIsPaused(false), 4000); 
@@ -130,10 +163,8 @@
             </div>
           </a>
 
-          {/* Navigation Bar - Subtle Maroon Glass Transition */}
-          <header className={`fixed top-0 w-full flex justify-between items-center px-4 md:px-8 z-50 transition-all duration-500 ${isScrolled ? 'bg-[#43151d]/40 backdrop-blur-md shadow-sm border-b border-[#c9963c]/10 py-3' : 'bg-gradient-to-b from-[#43151d]/70 to-transparent py-5'}`}>
-            
-            {/* Added bg-[#43151d] to ensure the logo circle is solid maroon inside */}
+          {/* Navigation Bar - Removed the white line (border-b) when scrolled */}
+          <header className={`fixed top-0 w-full flex justify-between items-center px-4 md:px-8 z-50 transition-all duration-500 ${isScrolled ? 'bg-[#43151d]/40 backdrop-blur-md shadow-sm py-3' : 'bg-gradient-to-b from-[#43151d]/70 to-transparent py-5'}`}>
             <div className="bg-[#43151d] border border-[#c9963c] rounded-full w-10 h-10 md:w-12 md:h-12 flex items-center justify-center text-[#c9963c] flex-shrink-0 shadow-md">
               <span className="monogram text-2xl md:text-3xl leading-none pr-1 mt-1">AR</span>
             </div>
@@ -154,7 +185,7 @@
             <div className="absolute inset-0 bg-gradient-to-r from-[#2a1a1c]/95 via-[#432329]/60 to-transparent z-10"></div>
             <div className="absolute inset-0 bg-gradient-to-t from-[#fffaf0] via-transparent to-transparent z-10"></div>
             
-            <div className="relative z-20 text-white w-full max-w-3xl px-6 md:px-12 drop-shadow-lg mt-12 md:mt-24">
+            <div className="relative z-20 text-white w-full max-w-3xl px-6 md:px-12 drop-shadow-lg mt-12 md:mt-24" data-aos="fade-right">
               <p className="text-[#c9963c] uppercase tracking-[0.2em] font-bold text-xs md:text-sm mb-6 flex items-center gap-2">
                 <span className="w-6 md:w-8 h-px bg-[#c9963c]"></span>
                 Wedding Invitation
@@ -175,9 +206,8 @@
             </div>
           </section>
 
-          {/* Upgraded Invitation Section */}
-          <section id="invitation" className="py-20 md:py-28 px-4 md:px-6 text-center max-w-4xl mx-auto flex flex-col items-center">
-            
+          {/* Invitation Section */}
+          <section id="invitation" className="py-20 md:py-28 px-4 md:px-6 text-center max-w-4xl mx-auto flex flex-col items-center" data-aos="fade-up">
             <div className="w-full border-t border-b border-[#c9963c] py-12 md:py-16">
               <h2 className="serif text-3xl md:text-4xl text-[#2a241d] mb-4">Together with our families,</h2>
               <p className="text-gray-600 text-sm md:text-base font-medium mb-12 px-4">
@@ -196,32 +226,31 @@
                 </a>
               </div>
             </div>
-            
           </section>
 
           {/* Bride & Groom Section */}
           <section id="couple" className="py-16 md:py-24 px-6 bg-[#f4eadf]">
             <div className="max-w-5xl mx-auto flex flex-col md:flex-row gap-10 md:gap-16 items-center">
-              <div className="w-full md:w-2/5">
+              <div className="w-full md:w-2/5" data-aos="fade-right">
                 <div className="border border-[#c9963c]/40 p-2 rounded-xl bg-[#f7ead8] shadow-xl relative">
                   <div className="absolute inset-4 border border-white/60 rounded-lg pointer-events-none"></div>
                   <img src="assets/images/hero.jpg" alt="Couple Portrait" className="w-full aspect-[4/5] object-cover object-center rounded-lg shadow-inner" />
                 </div>
               </div>
               
-              <div className="w-full md:w-3/5">
+              <div className="w-full md:w-3/5" data-aos="fade-left">
                 <p className="text-[#6f1f2d] uppercase tracking-[0.15em] font-bold text-xs md:text-sm mb-4 text-center md:text-left">Bride & Groom</p>
                 <h2 className="serif text-4xl md:text-5xl mb-10 text-[#2a241d] text-center md:text-left">Two families, one celebration.</h2>
                 
                 <div className="grid sm:grid-cols-2 gap-6">
-                  <div className="bg-[#fffaf0]/90 p-6 rounded-xl shadow-md border border-[#c9963c]/20">
+                  <div className="bg-[#fffaf0]/90 p-6 rounded-xl shadow-md border border-[#c9963c]/20" data-aos="fade-up" data-aos-delay="50">
                     <p className="text-[#c9963c] uppercase tracking-widest font-bold text-[10px] mb-3">Groom</p>
                     <h3 className="serif text-2xl text-[#6f1f2d] mb-2">Dr. Abhishek S</h3>
                     <p className="text-gray-600 text-xs mb-4">S/O Mr. Sasankan N & Mrs. Valsamma TV</p>
                     <p className="text-[#2a241d] font-bold text-sm leading-relaxed">Vayaloram<br/>Muthukulam<br/>Alappuzha</p>
                   </div>
                   
-                  <div className="bg-[#fffaf0]/90 p-6 rounded-xl shadow-md border border-[#c9963c]/20">
+                  <div className="bg-[#fffaf0]/90 p-6 rounded-xl shadow-md border border-[#c9963c]/20" data-aos="fade-up" data-aos-delay="150">
                     <p className="text-[#c9963c] uppercase tracking-widest font-bold text-[10px] mb-3">Bride</p>
                     <h3 className="serif text-2xl text-[#6f1f2d] mb-2">Dr. Reshma R</h3>
                     <p className="text-gray-600 text-xs mb-4">D/O Mr. Mohanlal P & Mrs. Reji S</p>
@@ -236,7 +265,7 @@
           <section id="events" className="py-20 md:py-24 px-4 md:px-6 bg-[#f7ead8]">
             <div className="max-w-5xl mx-auto">
               
-              <div className="text-center mb-16">
+              <div className="text-center mb-16" data-aos="fade-up">
                 <p className="text-[#6f1f2d] uppercase tracking-widest font-bold text-xs md:text-sm mb-4">Wedding Details</p>
                 <h2 className="serif text-4xl md:text-5xl text-[#2a241d]">Please join us for the ceremonies.</h2>
               </div>
@@ -244,7 +273,7 @@
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
                 
                 {/* Event 1: Wedding Ceremony */}
-                <div className="md:col-span-2 bg-white p-6 md:p-10 rounded-2xl shadow-xl border border-[#c9963c]/20 flex flex-col md:flex-row md:items-center justify-between gap-8 relative overflow-hidden">
+                <div className="md:col-span-2 bg-white p-6 md:p-10 rounded-2xl shadow-xl border border-[#c9963c]/20 flex flex-col md:flex-row md:items-center justify-between gap-8 relative overflow-hidden" data-aos="fade-up">
                   <div className="flex-1 z-10">
                     <p className="text-[#6f1f2d] uppercase tracking-widest font-bold text-xs md:text-sm mb-3">💍 Wedding Ceremony</p>
                     <h3 className="serif text-3xl md:text-4xl text-[#245b4a] mb-6">Thursday, 10 September 2026</h3>
@@ -266,7 +295,7 @@
                 </div>
 
                 {/* Event 2: Wedding Eve Reception */}
-                <div className="bg-white p-6 md:p-8 rounded-2xl shadow-lg border border-[#c9963c]/20 flex flex-col justify-between">
+                <div className="bg-white p-6 md:p-8 rounded-2xl shadow-lg border border-[#c9963c]/20 flex flex-col justify-between" data-aos="fade-up" data-aos-delay="50">
                   <div>
                     <p className="text-[#6f1f2d] uppercase tracking-widest font-bold text-xs md:text-sm mb-1">🌸 Wedding Eve Reception</p>
                     <p className="text-gray-500 text-[10px] font-bold uppercase tracking-widest mb-6">(Bride's Place)</p>
@@ -280,12 +309,12 @@
                   </div>
                   <div className="flex flex-col sm:flex-row gap-3">
                     <a href="https://maps.app.goo.gl/wVk9rSe6oCD9xhjr8" target="_blank" className="flex-1 text-center border-2 border-[#6f1f2d] text-[#6f1f2d] py-2.5 rounded-lg font-bold hover:bg-[#6f1f2d] hover:text-white transition text-xs">📍 Directions</a>
-                    <a href={generateCalLink("Dr. Abhishek & Dr. Reshma Wedding Eve", "20260909T113000Z/20260909T150000Z", "Wedding Eve Celebration.", "Q Vintage Resort, Kollam")} target="_blank" className="flex-1 text-center bg-[#c9963c] text-white py-2.5 rounded-lg font-bold hover:bg-amber-500 transition text-xs">📅 Calendar</a>
+                    <a href={generateCalLink("Dr. Abhishek & Dr. Reshma Wedding Eve", "20260909T113000Z/20260909T150000Z", "Wedding Eve Celebration.", "Q Vintage Resort, Kollam")} target="_blank" className="flex-1 text-center bg-[#c9963c] text-white py-2.5 rounded-lg font-bold hover:bg-amber-500 transition text-xs">📅 Add to Calendar</a>
                   </div>
                 </div>
 
                 {/* Event 3: Reception */}
-                <div className="bg-white p-6 md:p-8 rounded-2xl shadow-lg border border-[#c9963c]/20 flex flex-col justify-between">
+                <div className="bg-white p-6 md:p-8 rounded-2xl shadow-lg border border-[#c9963c]/20 flex flex-col justify-between" data-aos="fade-up" data-aos-delay="150">
                   <div>
                     <p className="text-[#6f1f2d] uppercase tracking-widest font-bold text-xs md:text-sm mb-1">🎉 Wedding Reception</p>
                     <p className="text-gray-500 text-[10px] font-bold uppercase tracking-widest mb-6">(Groom's Place)</p>
@@ -299,20 +328,20 @@
                   </div>
                   <div className="flex flex-col sm:flex-row gap-3">
                     <a href="https://maps.app.goo.gl/huEgrY73XDY7QA4F9?g_st=ac" target="_blank" className="flex-1 text-center border-2 border-[#6f1f2d] text-[#6f1f2d] py-2.5 rounded-lg font-bold hover:bg-[#6f1f2d] hover:text-white transition text-xs">📍 Directions</a>
-                    <a href={generateCalLink("Dr. Abhishek & Dr. Reshma Reception", "20260912T113000Z/20260912T153000Z", "Wedding Reception.", "Sadhri Convention Centre, Muthukulam")} target="_blank" className="flex-1 text-center bg-[#c9963c] text-white py-2.5 rounded-lg font-bold hover:bg-amber-500 transition text-xs">📅 Calendar</a>
+                    <a href={generateCalLink("Dr. Abhishek & Dr. Reshma Reception", "20260912T113000Z/20260912T153000Z", "Wedding Reception.", "Sadhri Convention Centre, Muthukulam")} target="_blank" className="flex-1 text-center bg-[#c9963c] text-white py-2.5 rounded-lg font-bold hover:bg-amber-500 transition text-xs">📅 Add to Calendar</a>
                   </div>
                 </div>
               </div>
 
-              {/* Maroon Timer Blocks */}
-              <div className="mt-20 md:mt-24 text-center">
+              {/* Maroon Timer Blocks (Adjusted for mobile fit) */}
+              <div className="mt-20 md:mt-24 text-center" data-aos="fade-up">
                 <p className="serif text-3xl md:text-4xl text-[#6f1f2d] mb-8 font-semibold">Counting Down To Our Forever</p>
-                <div className="flex flex-wrap items-center justify-center gap-3 md:gap-6">
+                <div className="flex flex-nowrap items-center justify-center gap-2 sm:gap-4 md:gap-6 max-w-full px-2">
                   {Object.keys(timeLeft).length > 0 ? (
                     Object.entries(timeLeft).map(([unit, val]) => (
-                      <div key={unit} className="bg-[#43151d] w-20 h-24 md:w-32 md:h-36 flex flex-col items-center justify-center rounded-xl md:rounded-2xl shadow-[0_8px_25px_rgba(67,21,29,0.3)] border border-[#c9963c]/40">
-                        <span className="block text-3xl md:text-5xl font-bold text-[#f1d38a] mb-1">{val}</span>
-                        <span className="text-[9px] md:text-xs uppercase tracking-[0.2em] font-bold text-[#c9963c]">{unit}</span>
+                      <div key={unit} className="bg-[#43151d] w-[4.5rem] h-20 sm:w-20 sm:h-24 md:w-32 md:h-36 flex flex-col items-center justify-center rounded-xl md:rounded-2xl shadow-[0_8px_25px_rgba(67,21,29,0.3)] border border-[#c9963c]/40 shrink-0">
+                        <span className="block text-2xl sm:text-3xl md:text-5xl font-bold text-[#f1d38a] mb-1">{val}</span>
+                        <span className="text-[8px] sm:text-[10px] md:text-xs uppercase tracking-[0.2em] font-bold text-[#c9963c]">{unit}</span>
                       </div>
                     ))
                   ) : (
@@ -326,18 +355,21 @@
 
           {/* Interactive 3D Gallery Carousel */}
           <section id="gallery" className="py-20 md:py-24 px-4 bg-[#fffaf0] overflow-hidden">
-            <div className="max-w-5xl mx-auto text-center">
+            <div className="max-w-5xl mx-auto text-center" data-aos="fade-up">
               <p className="text-[#6f1f2d] uppercase tracking-widest font-bold text-xs md:text-sm mb-4">📸 Our Moments</p>
               <h2 className="serif text-4xl md:text-5xl mb-12 text-[#2a241d]">A few memories before we begin forever.</h2>
               
               <div 
-                className="relative h-[300px] sm:h-[400px] md:h-[550px] w-full flex items-center justify-center mt-8 mb-8 cursor-grab active:cursor-grabbing"
+                className="relative h-[300px] sm:h-[400px] md:h-[550px] w-full flex items-center justify-center mt-8 mb-8 cursor-grab active:cursor-grabbing no-select"
                 style={{ touchAction: 'pan-y' }}
-                onTouchStart={handleTouchStart}
-                onTouchMove={handleTouchMove}
-                onTouchEnd={handleTouchEnd}
+                onTouchStart={(e) => handleStart(e.targetTouches[0].clientX)}
+                onTouchMove={(e) => handleMove(e.targetTouches[0].clientX)}
+                onTouchEnd={handleEnd}
+                onMouseDown={(e) => handleStart(e.clientX)}
+                onMouseMove={(e) => { if (e.buttons === 1) handleMove(e.clientX); }}
+                onMouseUp={handleEnd}
+                onMouseLeave={() => { setIsPaused(false); handleEnd(); }}
                 onMouseEnter={() => setIsPaused(true)}
-                onMouseLeave={() => setIsPaused(false)}
               >
                 {galleryImages.map((src, index) => {
                   const diff = (index - currentImg + 6) % 6;
@@ -351,7 +383,7 @@
                   if (diff === 0) {
                     positionStyle = { 
                       transform: 'translateX(-50%) scale(1)', 
-                      opacity: 1, zIndex: 30, pointerEvents: 'auto', 
+                      opacity: 1, zIndex: 30, pointerEvents: 'auto', cursor: 'zoom-in',
                       boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.4)',
                       transition: 'all 0.8s cubic-bezier(0.25, 1, 0.5, 1)'
                     };
@@ -372,14 +404,21 @@
                   return (
                     <div 
                       key={index} 
-                      className="absolute top-0 left-1/2 w-[65%] sm:w-[50%] md:w-[75%] max-w-[280px] md:max-w-[400px] aspect-[4/5] rounded-2xl overflow-hidden"
+                      className="absolute top-0 left-1/2 w-[80%] sm:w-[60%] md:w-[75%] max-w-[320px] md:max-w-[400px] aspect-[4/5] rounded-2xl overflow-hidden"
                       style={positionStyle}
-                      onClick={() => {
+                      onClick={(e) => {
+                        // Prevent click action if the user was dragging/swiping
+                        if (Math.abs(touchStartX.current - touchEndX.current) > 10) {
+                          e.preventDefault();
+                          return;
+                        }
                         if (diff === 1) nextImg();
-                        if (diff === 5) prevImg();
+                        else if (diff === 5) prevImg();
+                        else if (diff === 0) setLightboxImg(src); 
                       }}
                     >
-                      <img src={src} alt={`Gallery ${index + 1}`} className="w-full h-full object-cover rounded-2xl pointer-events-none" />
+                      {/* Added draggable="false" and no-select to prevent the browser blue image dragging */}
+                      <img src={src} alt={`Gallery ${index + 1}`} draggable="false" className="w-full h-full object-cover rounded-2xl pointer-events-none no-select" />
                       {diff !== 0 && <div className="absolute inset-0 bg-black/20 rounded-2xl pointer-events-none"></div>}
                     </div>
                   );
@@ -395,7 +434,7 @@
           </section>
 
           {/* Wishes Section */}
-          <section id="wishes" className="py-20 md:py-24 px-6 bg-[#43151d] text-[#fffaf0] text-center">
+          <section id="wishes" className="py-20 md:py-24 px-6 bg-[#43151d] text-[#fffaf0] text-center" data-aos="fade-up">
             <div className="max-w-2xl mx-auto">
               <p className="text-[#f1d38a] uppercase tracking-widest font-bold text-xs md:text-sm mb-4">💌 Wishes for the Couple</p>
               <h2 className="serif text-4xl md:text-5xl mb-6">Leave Us a Message ❤️</h2>
@@ -411,13 +450,24 @@
 
           {/* Footer */}
           <footer className="bg-[#1f1916] text-[#fffaf0] text-center py-12 md:py-16 px-6">
-            <h3 className="serif text-3xl md:text-4xl text-[#f1d38a] mb-6">Thank You</h3>
-            <p className="mb-8 md:mb-10 text-sm md:text-lg opacity-80 max-w-md mx-auto">Your love, blessings and presence mean more to us than words can express.</p>
-            <p className="serif text-lg md:text-xl">
+            <h3 className="serif text-3xl md:text-4xl text-[#f1d38a] mb-6" data-aos="fade-up">Thank You</h3>
+            <p className="mb-8 md:mb-10 text-sm md:text-lg opacity-80 max-w-md mx-auto" data-aos="fade-up" data-aos-delay="50">Your love, blessings and presence mean more to us than words can express.</p>
+            <p className="serif text-lg md:text-xl" data-aos="fade-up" data-aos-delay="150">
               With all our love,<br/>
               <span className="monogram text-4xl md:text-5xl text-[#f1d38a] mt-4 block">Kannan & Ammu</span>
             </p>
           </footer>
+
+          {/* Lightbox Overlay */}
+          {lightboxImg && (
+            <div 
+              className="fixed inset-0 z-[100] bg-[#1f1916]/95 flex items-center justify-center p-4 cursor-pointer backdrop-blur-sm"
+              onClick={() => setLightboxImg(null)}
+            >
+              <span className="absolute top-6 right-6 text-[#f1d38a] text-4xl font-bold hover:scale-110 transition">&times;</span>
+              <img src={lightboxImg} className="max-w-full max-h-[90vh] object-contain rounded-lg border border-[#c9963c]/40 shadow-2xl" alt="Enlarged view" />
+            </div>
+          )}
           
         </div>
       );
